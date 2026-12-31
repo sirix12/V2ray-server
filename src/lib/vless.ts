@@ -133,7 +133,9 @@ export function buildClashVergeYaml(shareLink: string, name: string): string | n
     const port = Number(url.port || "443");
     const sni = url.searchParams.get("sni") || "www.microsoft.com";
     const rawFp = url.searchParams.get("fp") || "chrome";
-    const fp = rawFp === "randomized" ? "random" : rawFp;
+    // Mihomo + Xray 26.x REALITY with X25519MLKEM768 requires Chrome/Firefox/Edge uTLS
+    const fp =
+      rawFp === "firefox" ? "firefox" : rawFp === "randomized" ? "chrome" : "chrome";
     const pbk = url.searchParams.get("pbk") || "";
     const sid = url.searchParams.get("sid") || "";
     const flow = url.searchParams.get("flow") || "xtls-rprx-vision";
@@ -166,6 +168,7 @@ export function buildClashVergeYaml(shareLink: string, name: string): string | n
       "    reality-opts:",
       `      public-key: "${escapeYamlString(pbk)}"`,
       `      short-id: "${escapeYamlString(sid)}"`,
+      "      support-x25519mlkem768: true",
       "",
       "proxy-groups:",
       '  - name: "PROXY"',
