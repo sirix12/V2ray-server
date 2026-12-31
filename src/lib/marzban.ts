@@ -170,6 +170,10 @@ export async function listUsers(): Promise<MarzbanUser[]> {
   return data.users || [];
 }
 
+export async function getUser(username: string): Promise<MarzbanUser> {
+  return marzbanFetch<MarzbanUser>(`/api/user/${encodeURIComponent(username)}`);
+}
+
 export async function createUser(input: {
   username: string;
   dataLimitBytes: number | null;

@@ -12,6 +12,7 @@ export interface DashboardUser {
   onlineAt: string | null;
   createdAt: string;
   shareLink: string | null;
+  clashSubPath: string | null;
 }
 
 export interface DashboardSystem {

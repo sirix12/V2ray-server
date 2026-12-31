@@ -15,7 +15,13 @@ interface QrShareDialogProps {
 export function QrShareDialog({ user, sniAddedNotice, onClose }: QrShareDialogProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedClashUrl, setCopiedClashUrl] = useState(false);
   const [copiedYaml, setCopiedYaml] = useState(false);
+
+  const clashSubUrl = useMemo(() => {
+    if (!user?.clashSubPath || typeof window === "undefined") return null;
+    return `${window.location.origin}${user.clashSubPath}`;
+  }, [user?.clashSubPath]);
 
   const clashYaml = useMemo(() => {
     if (!user?.shareLink) return null;
@@ -67,6 +73,17 @@ export function QrShareDialog({ user, sniAddedNotice, onClose }: QrShareDialogPr
       await navigator.clipboard.writeText(user.shareLink);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback ignored
+    }
+  }
+
+  async function copyClashUrl() {
+    if (!clashSubUrl) return;
+    try {
+      await navigator.clipboard.writeText(clashSubUrl);
+      setCopiedClashUrl(true);
+      setTimeout(() => setCopiedClashUrl(false), 2000);
     } catch {
       // Fallback ignored
     }
@@ -204,45 +221,76 @@ export function QrShareDialog({ user, sniAddedNotice, onClose }: QrShareDialogPr
               </div>
             </div>
 
-            {clashYaml && (
-              <div className="mt-4 border-t border-[var(--border-subtle)] pt-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-medium text-[var(--text-primary)]">
-                      Clash Verge (Rev) Profile
-                    </p>
+            {(clashSubUrl || clashYaml) && (
+              <div className="mt-4 space-y-3 border-t border-[var(--border-subtle)] pt-4">
+                {clashSubUrl && (
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                      Clash Verge Direct Import URL
+                    </label>
+                    <div className="flex items-stretch gap-2">
+                      <input
+                        type="text"
+                        readOnly
+                        value={clashSubUrl}
+                        onFocus={(e) => e.currentTarget.select()}
+                        className="min-w-0 flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 font-mono-data text-xs text-[var(--text-secondary)]"
+                      />
+                      <button
+                        type="button"
+                        onClick={copyClashUrl}
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+                      >
+                        {copiedClashUrl ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-400" />
+                            Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" />
+                            Copy URL
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {clashYaml && (
+                  <div className="flex items-center justify-between gap-3">
                     <p className="text-[11px] text-[var(--text-muted)]">
-                      Ready-to-import Mihomo YAML config
+                      Or import manually as a local YAML file
                     </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={copyYaml}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                      >
+                        {copiedYaml ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-400" />
+                            Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" />
+                            Copy YAML
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={downloadYaml}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--accent)]"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        .yaml
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={copyYaml}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-                    >
-                      {copiedYaml ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-emerald-400" />
-                          Copied
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" />
-                          Copy YAML
-                        </>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={downloadYaml}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--accent)]"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      .yaml
-                    </button>
-                  </div>
-                </div>
+                )}
               </div>
             )}
           </>

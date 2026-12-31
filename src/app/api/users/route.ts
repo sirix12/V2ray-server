@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireApiAuth } from "@/lib/auth";
+import { createClashToken, requireApiAuth } from "@/lib/auth";
 import {
   createUser,
   ensureRealityServerName,
@@ -93,6 +93,8 @@ export async function POST(request: Request) {
         })
       : null;
 
+    const clashToken = shareLink ? await createClashToken(created.username) : null;
+
     const user: DashboardUser = {
       username: created.username,
       label,
@@ -105,6 +107,9 @@ export async function POST(request: Request) {
       onlineAt: created.online_at,
       createdAt: created.created_at,
       shareLink,
+      clashSubPath: clashToken
+        ? `/api/clash/${encodeURIComponent(created.username)}?token=${clashToken}`
+        : null,
     };
 
     return NextResponse.json(

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireApiAuth } from "@/lib/auth";
+import { createClashToken, requireApiAuth } from "@/lib/auth";
 import {
   getMonthlyBudgetGb,
   getPublicServerAddress,
@@ -11,10 +11,14 @@ import {
 import type { DashboardPayload, DashboardUser } from "@/lib/types";
 import { customizeVlessLink, parseDeviceNote } from "@/lib/vless";
 
-function toDashboardUser(user: MarzbanUser, serverAddress: string): DashboardUser {
+async function toDashboardUser(
+  user: MarzbanUser,
+  serverAddress: string,
+): Promise<DashboardUser> {
   const meta = parseDeviceNote(user.note);
   const rawVless = user.links?.find((l) => l.startsWith("vless://")) ?? null;
   const remark = meta.label ? `${user.username} (${meta.label})` : user.username;
+  const clashToken = rawVless ? await createClashToken(user.username) : null;
 
   return {
     username: user.username,
@@ -35,6 +39,9 @@ function toDashboardUser(user: MarzbanUser, serverAddress: string): DashboardUse
           remark,
         })
       : null,
+    clashSubPath: clashToken
+      ? `/api/clash/${encodeURIComponent(user.username)}?token=${clashToken}`
+      : null,
   };
 }
 
@@ -50,7 +57,9 @@ export async function GET() {
     ]);
 
     const serverAddress = getPublicServerAddress();
-    const users = rawUsers.map((u) => toDashboardUser(u, serverAddress));
+    const users = await Promise.all(
+      rawUsers.map((u) => toDashboardUser(u, serverAddress)),
+    );
     const totalUsedBytes = users.reduce((sum, u) => sum + (u.usedTraffic || 0), 0);
 
     const payload: DashboardPayload = {

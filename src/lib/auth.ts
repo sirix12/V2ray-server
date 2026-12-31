@@ -118,3 +118,22 @@ export function sessionCookieOptions() {
     maxAge: SESSION_TTL_SECONDS,
   };
 }
+
+export async function createClashToken(username: string): Promise<string> {
+  const sig = await hmacSign(`clash-sub:${username}`, getSessionSecret());
+  return toBase64Url(sig);
+}
+
+export async function verifyClashToken(
+  username: string,
+  token: string | null | undefined,
+): Promise<boolean> {
+  if (!token) return false;
+  try {
+    const expected = await hmacSign(`clash-sub:${username}`, getSessionSecret());
+    const provided = fromBase64Url(token);
+    return timingSafeEqual(expected, provided);
+  } catch {
+    return false;
+  }
+}
