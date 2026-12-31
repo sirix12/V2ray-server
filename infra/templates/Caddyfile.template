@@ -1,0 +1,25 @@
+{
+	https_port 8443
+	auto_https disable_redirects
+}
+
+http://{$DUCKDNS_DOMAIN} {
+	respond "Forbidden" 403
+}
+
+https://{$DUCKDNS_DOMAIN}:8443 {
+	@unauthorized {
+		not header X-API-Key {$MARZBAN_API_KEY}
+	}
+	respond @unauthorized "Forbidden" 403
+
+	# Block public subscription endpoint — raw vless:// links are generated in the admin panel
+	@sub {
+		path /sub/*
+	}
+	respond @sub "Forbidden" 403
+
+	reverse_proxy 127.0.0.1:8000 {
+		header_up Host {upstream_hostport}
+	}
+}
