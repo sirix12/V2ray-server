@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
-import { Check, Copy, X } from "lucide-react";
+import { Check, Copy, Download, X } from "lucide-react";
 import type { DashboardUser } from "@/lib/types";
+import { buildClashVergeYaml } from "@/lib/vless";
 
 interface QrShareDialogProps {
   user: DashboardUser | null;
@@ -14,6 +15,13 @@ interface QrShareDialogProps {
 export function QrShareDialog({ user, sniAddedNotice, onClose }: QrShareDialogProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedYaml, setCopiedYaml] = useState(false);
+
+  const clashYaml = useMemo(() => {
+    if (!user?.shareLink) return null;
+    const profileName = user.label ? `${user.username}-${user.label}` : user.username;
+    return buildClashVergeYaml(user.shareLink, profileName);
+  }, [user]);
 
   useEffect(() => {
     let cancelled = false;
@@ -62,6 +70,30 @@ export function QrShareDialog({ user, sniAddedNotice, onClose }: QrShareDialogPr
     } catch {
       // Fallback ignored
     }
+  }
+
+  async function copyYaml() {
+    if (!clashYaml) return;
+    try {
+      await navigator.clipboard.writeText(clashYaml);
+      setCopiedYaml(true);
+      setTimeout(() => setCopiedYaml(false), 2000);
+    } catch {
+      // Fallback ignored
+    }
+  }
+
+  function downloadYaml() {
+    if (!clashYaml || !user) return;
+    const blob = new Blob([clashYaml], { type: "application/x-yaml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${user.username}-clash-verge.yaml`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   }
 
   return (
@@ -171,6 +203,48 @@ export function QrShareDialog({ user, sniAddedNotice, onClose }: QrShareDialogPr
                 </button>
               </div>
             </div>
+
+            {clashYaml && (
+              <div className="mt-4 border-t border-[var(--border-subtle)] pt-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-medium text-[var(--text-primary)]">
+                      Clash Verge (Rev) Profile
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Ready-to-import Mihomo YAML config
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={copyYaml}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                    >
+                      {copiedYaml ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-400" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          Copy YAML
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={downloadYaml}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--accent)]"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      .yaml
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </>
         ) : (
           <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">

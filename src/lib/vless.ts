@@ -116,3 +116,74 @@ export function customizeVlessLink(
     return rawLink;
   }
 }
+
+function escapeYamlString(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+}
+
+export function buildClashVergeYaml(shareLink: string, name: string): string | null {
+  if (!shareLink.startsWith("vless://")) {
+    return null;
+  }
+
+  try {
+    const url = new URL(shareLink);
+    const uuid = decodeURIComponent(url.username);
+    const server = url.hostname;
+    const port = Number(url.port || "443");
+    const sni = url.searchParams.get("sni") || "www.microsoft.com";
+    const rawFp = url.searchParams.get("fp") || "chrome";
+    const fp = rawFp === "randomized" ? "random" : rawFp;
+    const pbk = url.searchParams.get("pbk") || "";
+    const sid = url.searchParams.get("sid") || "";
+    const flow = url.searchParams.get("flow") || "xtls-rprx-vision";
+
+    if (!uuid || !server || !pbk) {
+      return null;
+    }
+
+    const proxyName = escapeYamlString(name.trim() || "Mumbai-REALITY");
+
+    return [
+      "mixed-port: 7897",
+      "allow-lan: false",
+      "mode: rule",
+      "log-level: warning",
+      "ipv6: false",
+      "",
+      "proxies:",
+      `  - name: "${proxyName}"`,
+      "    type: vless",
+      `    server: ${server}`,
+      `    port: ${port}`,
+      `    uuid: "${escapeYamlString(uuid)}"`,
+      "    network: tcp",
+      "    tls: true",
+      "    udp: true",
+      `    flow: ${flow}`,
+      `    servername: "${escapeYamlString(sni)}"`,
+      `    client-fingerprint: ${fp}`,
+      "    reality-opts:",
+      `      public-key: "${escapeYamlString(pbk)}"`,
+      `      short-id: "${escapeYamlString(sid)}"`,
+      "",
+      "proxy-groups:",
+      '  - name: "PROXY"',
+      "    type: select",
+      "    proxies:",
+      `      - "${proxyName}"`,
+      "      - DIRECT",
+      "",
+      "rules:",
+      "  - DOMAIN-SUFFIX,local,DIRECT",
+      "  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve",
+      "  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
+      "  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
+      "  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
+      "  - MATCH,PROXY",
+      "",
+    ].join("\n");
+  } catch {
+    return null;
+  }
+}
